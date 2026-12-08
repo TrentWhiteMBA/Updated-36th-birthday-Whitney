@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "EventMetadata": {
+      "title": "EventMetadata",
+      "description": "Shared event metadata and soundtrack configuration synced across the live flyer and RSVP apps.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "honoreeNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "eventDateLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "eventTimeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "venueAddress": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "dressCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "rsvpDeadlineLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "rsvpAppUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 300,
+          "pattern": "^https://[a-zA-Z0-9.\\-/?=&_]+$"
+        },
+        "soundtrackVideoId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "subtitle",
+        "honoreeNote",
+        "eventDateLabel",
+        "eventTimeLabel",
+        "venueName",
+        "venueAddress",
+        "dressCode",
+        "rsvpDeadlineLabel",
+        "rsvpAppUrl",
+        "soundtrackVideoId",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "RsvpEntry": {
+      "title": "RsvpEntry",
+      "description": "Private guest RSVP record created by an authenticated guest on the RSVP app and readable by the owner or host admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "attending": {
+          "type": "string",
+          "enum": ["yes", "no", "maybe"]
+        },
+        "partySize": {
+          "type": "number"
+        },
+        "dietaryNotes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "outfitNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "eventId",
+        "guestName",
+        "email",
+        "attending",
+        "partySize",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Host administrator allowlist document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["host"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/EventMetadata"
+      },
+      "description": "Publicly readable event details for both the Flyer and RSVP apps; writable only by Host admins."
+    },
+    "/rsvps/{rsvpId}": {
+      "schema": {
+        "$ref": "#/entities/RsvpEntry"
+      },
+      "description": "Private guest RSVP submissions containing PII; strictly restricted to the owning guest or Host admins."
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRole"
+      },
+      "description": "Host administrator registry used for RBAC verification."
+    }
+  }
+}

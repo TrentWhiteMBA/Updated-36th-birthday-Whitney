@@ -1,0 +1,218 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #060908;
+    color: #F5EFE0;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-sans-ui {
+  font-family: var(--font-sans);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 24k Mirror-Chrome Gold Text Gradient (#F5B800, #FFF8C4, #D4AF37) */
+.gold-foil-text {
+  background: linear-gradient(
+    180deg,
+    #FFFBE0 0%,
+    #F6C84C 26%,
+    #D4AF37 52%,
+    #FFF8C4 76%,
+    #8E6214 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1.5px 0 #3D2604) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+}
+
+/* Sweeping metallic light sheen across 3D gold headings and badges */
+@keyframes goldSweep {
+  0% {
+    background-position: -160% 0;
+  }
+  58%, 100% {
+    background-position: 220% 0;
+  }
+}
+
+.gold-shimmer-overlay {
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 248, 196, 0.85) 48%,
+    rgba(255, 255, 255, 0.96) 50%,
+    rgba(245, 184, 0, 0.82) 53%,
+    transparent 66%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldSweep 4.8s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+}
+
+/* Sweeping sheen for borders & surface badges */
+@keyframes surfaceSheen {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  55%, 100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.badge-sheen-sweep {
+  animation: surfaceSheen 5.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Pulsing golden halo behind crest */
+@keyframes borderGlowPulse {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.animate-gold-pulse {
+  animation: borderGlowPulse 3.2s ease-in-out infinite;
+}
+
+@keyframes starTwinkle {
+  0%, 100% {
+    transform: scale(0.7) rotate(0deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.18) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+.animate-twinkle {
+  animation: starTwinkle 3.2s ease-in-out infinite;
+}
+
+@keyframes starburstGlint {
+  0%, 100% {
+    opacity: 0.18;
+    transform: scale(0.55) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(45deg);
+  }
+}
+
+.starburst-glint {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  animation: starburstGlint 3.6s ease-in-out infinite;
+}
+
+.starburst-glint::before,
+.starburst-glint::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, transparent, #FFF8C4, transparent);
+}
+
+.starburst-glint::before {
+  width: 100%;
+  height: 2px;
+}
+
+.starburst-glint::after {
+  width: 2px;
+  height: 100%;
+}
+
+@keyframes stardustTwinkle {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.38);
+  }
+}
+
+.stardust-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: #FFF8C4;
+  box-shadow: 0 0 8px #F5B800;
+  pointer-events: none;
+  animation: stardustTwinkle 2.8s ease-in-out infinite;
+}
+
+@keyframes floatApple {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.8deg) scale(1.03);
+  }
+}
+
+.animate-float-apple {
+  animation: floatApple 4.2s ease-in-out infinite;
+}
+
+.apple-video-feather {
+  -webkit-mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 76%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 92% at 50% 50%, #000 76%, transparent 100%);
+}
+
+@keyframes musicBar {
+  0%, 100% {
+    height: 4px;
+    opacity: 0.7;
+  }
+  50% {
+    height: 14px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-shimmer-overlay,
+  .badge-sheen-sweep,
+  .animate-gold-pulse,
+  .animate-twinkle,
+  .starburst-glint,
+  .stardust-dot,
+  .animate-float-apple {
+    animation: none !important;
+  }
+}

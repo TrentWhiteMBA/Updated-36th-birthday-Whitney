@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedHost() {
+      return isVerifiedUser() && request.auth.token.email == 'collegefootballplayoffs56@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedHost() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEventMetadata(data) {
+      return data.keys().hasAll([
+          'title',
+          'subtitle',
+          'honoreeNote',
+          'eventDateLabel',
+          'eventTimeLabel',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'rsvpDeadlineLabel',
+          'rsvpAppUrl',
+          'soundtrackVideoId',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'subtitle',
+          'honoreeNote',
+          'eventDateLabel',
+          'eventTimeLabel',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'rsvpDeadlineLabel',
+          'rsvpAppUrl',
+          'soundtrackVideoId',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.subtitle is string && data.subtitle.size() >= 1 && data.subtitle.size() <= 160
+        && data.honoreeNote is string && data.honoreeNote.size() >= 1 && data.honoreeNote.size() <= 200
+        && data.eventDateLabel is string && data.eventDateLabel.size() >= 1 && data.eventDateLabel.size() <= 80
+        && data.eventTimeLabel is string && data.eventTimeLabel.size() >= 1 && data.eventTimeLabel.size() <= 40
+        && data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 80
+        && data.venueAddress is string && data.venueAddress.size() >= 1 && data.venueAddress.size() <= 160
+        && data.dressCode is string && data.dressCode.size() >= 1 && data.dressCode.size() <= 160
+        && data.rsvpDeadlineLabel is string && data.rsvpDeadlineLabel.size() >= 1 && data.rsvpDeadlineLabel.size() <= 100
+        && data.rsvpAppUrl is string && data.rsvpAppUrl.size() >= 10 && data.rsvpAppUrl.size() <= 300
+        && data.rsvpAppUrl.matches('^https://[a-zA-Z0-9.\\-/?=&_]+$')
+        && data.soundtrackVideoId is string && data.soundtrackVideoId.size() >= 6 && data.soundtrackVideoId.size() <= 32
+        && data.soundtrackVideoId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidRsvpEntry(data) {
+      return data.keys().hasAll([
+          'uid',
+          'eventId',
+          'guestName',
+          'email',
+          'attending',
+          'partySize',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'eventId',
+          'guestName',
+          'email',
+          'attending',
+          'partySize',
+          'dietaryNotes',
+          'outfitNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidId(data.eventId)
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.attending in ['yes', 'no', 'maybe']
+        && data.partySize is int && data.partySize >= 0 && data.partySize <= 10
+        && (!('dietaryNotes' in data) || (data.dietaryNotes is string && data.dietaryNotes.size() <= 300))
+        && (!('outfitNote' in data) || (data.outfitNote is string && data.outfitNote.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role == 'host'
+        && data.createdAt is timestamp;
+    }
+
+    // Connection health-check document (read-only single doc, no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Publicly readable event metadata shared by the Flyer & RSVP apps; editable only by Host admins
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if false;
+      allow create: if isValidId(eventId)
+        && isAdmin()
+        && isValidEventMetadata(incoming());
+      allow update: if isValidId(eventId)
+        && isAdmin()
+        && isValidEventMetadata(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'subtitle',
+          'honoreeNote',
+          'eventDateLabel',
+          'eventTimeLabel',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'rsvpDeadlineLabel',
+          'rsvpAppUrl',
+          'soundtrackVideoId',
+          'updatedBy',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Guest RSVP submissions (PII strictly isolated to owner or Host admin)
+    match /rsvps/{rsvpId} {
+      allow get: if isValidId(rsvpId)
+        && isVerifiedUser()
+        && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser()
+        && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isValidId(rsvpId)
+        && isVerifiedUser()
+        && isValidRsvpEntry(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          incoming().eventId == 'whitney-36-candles-2027'
+          || exists(/databases/$(database)/documents/events/$(incoming().eventId))
+        );
+      allow update: if isValidId(rsvpId)
+        && isVerifiedUser()
+        && isValidRsvpEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().eventId == existing().eventId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'guestName',
+              'email',
+              'attending',
+              'partySize',
+              'dietaryNotes',
+              'outfitNote',
+              'updatedAt'
+            ])
+          )
+          || (
+            existing().uid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'guestName',
+              'email',
+              'attending',
+              'partySize',
+              'dietaryNotes',
+              'outfitNote',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(rsvpId)
+        && isVerifiedUser()
+        && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    // Host administrator registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId)
+        && isVerifiedUser()
+        && (adminId == request.auth.uid || isBootstrappedHost());
+      allow list: if false;
+      allow create: if isValidId(adminId)
+        && isBootstrappedHost()
+        && isValidAdminRole(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adminId)
+        && isBootstrappedHost()
+        && isValidAdminRole(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isValidId(adminId) && isBootstrappedHost();
+    }
+  }
+}
